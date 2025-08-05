@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Connect 4</title>
+    <style>
+:root {
+    --border-color: #000;
+    --border-width: 2px;
+    --a-color: #ff3a3a;
+    --b-color: #ffff1c;
+    --dot-size: 9vmin;
+    --board-height: 70vmin;
+    font-family: Arial, Helvetica, sans-serif;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+}
+
+form {
+    flex: 1 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem;
+}
+
+input[type=checkbox] {
+    display: none;
+}
+
+button {
+    margin-top: 1rem;
+    font-weight: bold;
+    background-color: var(--a-color);
+    width: fit-content;
+    color: white;
+    font-size: 1.75rem;
+    padding: 0.5rem 4rem;
+    border: none;
+    border-radius: 999px;
+    cursor: pointer;
+    border-color: 1px solid #e93434;
+    box-shadow: 4px 4px 0px black;
+
+    &:hover {
+        background-color: #ed8282;
+        box-shadow: 4px 4px 0px #000b;
+    }
+}
+
+.container {
+    position: relative;
+}
+
+.board {
+    display: flex;
+    flex-direction: row;
+    position: relative;
+    width: calc(var(--board-height) * 7 / 6);
+    height: var(--board-height);
+    border: var(--border-width) solid var(--border-color);
+}
+
+.col {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1;
+    &:nth-child(even) {
+        background-color: #0002;
+    }
+}
+
+.turn {
+    width: fit-content;
+    font-size: 3vmin;
+    font-weight: bold;
+    position: relative;
+
+    > * {
+        top: 0px;
+        padding: 0.5rem 4rem;
+        border-radius: 0.5rem;
+        z-index: var(--z);
+        color: white;
+    }
+    .pa {
+        position: absolute;
+        background-color: var(--a-color);
+    }
+    .pb {
+        position: absolute;
+        color: black;
+        background-color: var(--b-color);
+    }
+}
+
+label {
+    display: flex;
+    justify-content: center;
+    align-items: end;
+    position: absolute;
+    top: var(--border-width);
+    bottom: var(--border-width);
+    --w: calc((100% - var(--border-width) * 2) / 7);
+    width: var(--w);
+    cursor: pointer;
+    z-index: var(--z);
+
+    &.x0 {left: var(--border-width);}
+    &.x1 {left: calc(var(--border-width) + var(--w))}
+    &.x2 {left: calc(var(--border-width) + var(--w) * 2)}
+    &.x3 {left: calc(var(--border-width) + var(--w) * 3)}
+    &.x4 {left: calc(var(--border-width) + var(--w) * 4)}
+    &.x5 {left: calc(var(--border-width) + var(--w) * 5)}
+    &.x6 {left: calc(var(--border-width) + var(--w) * 6)}
+    &.y0 {--y: 11}
+    &.y1 {--y: 9}
+    &.y2 {--y: 7}
+    &.y3 {--y: 5}
+    &.y4 {--y: 3}
+    &.y5 {--y: 1}
+
+    &.pa:hover::before {background-color: var(--a-color)}
+    &.pb:hover::before {background-color: var(--b-color)}
+
+    &:hover::before {
+        content: ' ';
+        display: block;
+        width: var(--dot-size);
+        height: var(--dot-size);
+        border-radius: 999px;
+        margin-bottom: calc(((var(--board-height) - var(--border-width) * 2) * var(--y) / 6 - var(--dot-size)) / 2);
+        opacity: 0.5;
+    }
+}
+
+svg {
+    position: absolute;
+    top: var(--border-width);
+    left: var(--border-width);
+    right: var(--border-width);
+    bottom: var(--border-width);
+    user-select: none;
+    pointer-events: none;
+}
+
+path {
+    stroke: #1c1cff;
+    stroke-width: 10;
+    stroke-linecap: round;
+    display: none;
+}
+
+
+[id^=q] {
+    display: flex;
+    flex: 1 1;
+    user-select: none;
+    justify-content: center;
+    align-items: center;
+
+    &:nth-child(even) {
+        background-color: #0001;
+    }
+
+    &::before {
+        content: ' ';
+        border-radius: 999px;
+        width: var(--dot-size);
+        height: var(--dot-size);
+    }
+}
+
+/* show the dot */
+#ia00:checked ~ * #q00,#ia01:checked ~ * #q01,#ia02:checked ~ * #q02,#ia03:checked ~ * #q03,#ia04:checked ~ * #q04,#ia05:checked ~ * #q05,
+#ia10:checked ~ * #q10,#ia11:checked ~ * #q11,#ia12:checked ~ * #q12,#ia13:checked ~ * #q13,#ia14:checked ~ * #q14,#ia15:checked ~ * #q15,
+#ia20:checked ~ * #q20,#ia21:checked ~ * #q21,#ia22:checked ~ * #q22,#ia23:checked ~ * #q23,#ia24:checked ~ * #q24,#ia25:checked ~ * #q25,
+#ia30:checked ~ * #q30,#ia31:checked ~ * #q31,#ia32:checked ~ * #q32,#ia33:checked ~ * #q33,#ia34:checked ~ * #q34,#ia35:checked ~ * #q35,
+#ia40:checked ~ * #q40,#ia41:checked ~ * #q41,#ia42:checked ~ * #q42,#ia43:checked ~ * #q43,#ia44:checked ~ * #q44,#ia45:checked ~ * #q45,
+#ia50:checked ~ * #q50,#ia51:checked ~ * #q51,#ia52:checked ~ * #q52,#ia53:checked ~ * #q53,#ia54:checked ~ * #q54,#ia55:checked ~ * #q55,
+#ia60:checked ~ * #q60,#ia61:checked ~ * #q61,#ia62:checked ~ * #q62,#ia63:checked ~ * #q63,#ia64:checked ~ * #q64,#ia65:checked ~ * #q65
+{
+    &::before {
+        background-color: var(--a-color);
+    }
+}
+
+#ib00:checked ~ * #q00,#ib01:checked ~ * #q01,#ib02:checked ~ * #q02,#ib03:checked ~ * #q03,#ib04:checked ~ * #q04,#ib05:checked ~ * #q05,
+#ib10:checked ~ * #q10,#ib11:checked ~ * #q11,#ib12:checked ~ * #q12,#ib13:checked ~ * #q13,#ib14:checked ~ * #q14,#ib15:checked ~ * #q15,
+#ib20:checked ~ * #q20,#ib21:checked ~ * #q21,#ib22:checked ~ * #q22,#ib23:checked ~ * #q23,#ib24:checked ~ * #q24,#ib25:checked ~ * #q25,
+#ib30:checked ~ * #q30,#ib31:checked ~ * #q31,#ib32:checked ~ * #q32,#ib33:checked ~ * #q33,#ib34:checked ~ * #q34,#ib35:checked ~ * #q35,
+#ib40:checked ~ * #q40,#ib41:checked ~ * #q41,#ib42:checked ~ * #q42,#ib43:checked ~ * #q43,#ib44:checked ~ * #q44,#ib45:checked ~ * #q45,
+#ib50:checked ~ * #q50,#ib51:checked ~ * #q51,#ib52:checked ~ * #q52,#ib53:checked ~ * #q53,#ib54:checked ~ * #q54,#ib55:checked ~ * #q55,
+#ib60:checked ~ * #q60,#ib61:checked ~ * #q61,#ib62:checked ~ * #q62,#ib63:checked ~ * #q63,#ib64:checked ~ * #q64,#ib65:checked ~ * #q65
+{
+    &::before {
+        background-color: var(--b-color);
+    }
+}
+
+/* disable used slot */
+input[id$='00']:checked ~ * [for$='00'],input[id$='01']:checked ~ * [for$='01'],input[id$='02']:checked ~ * [for$='02'],input[id$='03']:checked ~ * [for$='03'],input[id$='04']:checked ~ * [for$='04'],input[id$='05']:checked ~ * [for$='05'],
+input[id$='10']:checked ~ * [for$='10'],input[id$='11']:checked ~ * [for$='11'],input[id$='12']:checked ~ * [for$='12'],input[id$='13']:checked ~ * [for$='13'],input[id$='14']:checked ~ * [for$='14'],input[id$='15']:checked ~ * [for$='15'],
+input[id$='20']:checked ~ * [for$='20'],input[id$='21']:checked ~ * [for$='21'],input[id$='22']:checked ~ * [for$='22'],input[id$='23']:checked ~ * [for$='23'],input[id$='24']:checked ~ * [for$='24'],input[id$='25']:checked ~ * [for$='25'],
+input[id$='30']:checked ~ * [for$='30'],input[id$='31']:checked ~ * [for$='31'],input[id$='32']:checked ~ * [for$='32'],input[id$='33']:checked ~ * [for$='33'],input[id$='34']:checked ~ * [for$='34'],input[id$='35']:checked ~ * [for$='35'],
+input[id$='40']:checked ~ * [for$='40'],input[id$='41']:checked ~ * [for$='41'],input[id$='42']:checked ~ * [for$='42'],input[id$='43']:checked ~ * [for$='43'],input[id$='44']:checked ~ * [for$='44'],input[id$='45']:checked ~ * [for$='45'],
+input[id$='50']:checked ~ * [for$='50'],input[id$='51']:checked ~ * [for$='51'],input[id$='52']:checked ~ * [for$='52'],input[id$='53']:checked ~ * [for$='53'],input[id$='54']:checked ~ * [for$='54'],input[id$='55']:checked ~ * [for$='55'],
+input[id$='60']:checked ~ * [for$='60'],input[id$='61']:checked ~ * [for$='61'],input[id$='62']:checked ~ * [for$='62'],input[id$='63']:checked ~ * [for$='63'],input[id$='64']:checked ~ * [for$='64'],input[id$='65']:checked ~ * [for$='65']
+{
+    display: none;
+}
+
+/* Player turn */
+:checked ~ * .pb {--z: 1}
+:checked ~ :checked ~ * .pa {--z: 2}
+:checked ~ :checked ~ :checked ~ * .pb {--z: 3}
+:checked ~ :checked ~ :checked ~ :checked ~ * .pa {--z: 4}
+:checked ~ :checked ~ :checked ~ :checked ~ :checked ~ * .pb {--z: 5}
+:checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ * .pa {--z: 6}
+:checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ * .pb {--z: 7}
+:checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ * .pa {--z: 8}
+:checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ * .pb {--z: 9}
+:checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ * .pa {--z: 10}
+:checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ * .pb {--z: 11}
+:checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ * .pa {--z: 12}
+:checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ * .pb {--z: 13}
+:checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ * .pa {--z: 14}
+:checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ * .pb {--z: 15}
+:checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ * .pa {--z: 16}
+:checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ * .pb {--z: 17}
+:checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ * .pa {--z: 18}
+:checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ * .pb {--z: 19}
+:checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ * .pa {--z: 20}
+:checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ * .pb {--z: 21}
+:checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ * .pa {--z: 22}
+:checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ * .pb {--z: 23}
+:checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ * .pa {--z: 24}
+:checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ * .pb {--z: 25}
+:checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ * .pa {--z: 26}
+:checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ * .pb {--z: 27}
+:checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ * .pa {--z: 28}
+:checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ * .pb {--z: 29}
+:checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ * .pa {--z: 30}
+:checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ * .pb {--z: 31}
+:checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ * .pa {--z: 32}
+:checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ * .pb {--z: 33}
+:checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ * .pa {--z: 34}
+:checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ * .pb {--z: 35}
+:checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ * .pa {--z: 36}
+:checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ * .pb {--z: 37}
+:checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ * .pa {--z: 38}
+:checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ * .pb {--z: 39}
+:checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ * .pa {--z: 40}
+:checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ * .pb {--z: 41}
+:checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ :checked ~ * .pa {--z: 42}
+
+/* win conditions */
+#ia00:checked ~ #ia10:checked ~ #ia20:checked ~ #ia30:checked,#ib00:checked ~ #ib10:checked ~ #ib20:checked ~ #ib30:checked{&~ * #sh00 {display: block} &~ * [class^=p] {display: none}}
+#ia00:checked ~ #ia01:checked ~ #ia02:checked ~ #ia03:checked,#ib00:checked ~ #ib01:checked ~ #ib02:checked ~ #ib03:checked{&~ * #sv00 {display: block} &~ * [class^=p] {display: none}}
+#ia00:checked ~ #ia11:checked ~ #ia22:checked ~ #ia33:checked,#ib00:checked ~ #ib11:checked ~ #ib22:checked ~ #ib33:checked{&~ * #sd00 {display: block} &~ * [class^=p] {display: none}}
+#ia10:checked ~ #ia20:checked ~ #ia30:checked ~ #ia40:checked,#ib10:checked ~ #ib20:checked ~ #ib30:checked ~ #ib40:checked{&~ * #sh10 {display: block} &~ * [class^=p] {display: none}}
+#ia10:checked ~ #ia11:checked ~ #ia12:checked ~ #ia13:checked,#ib10:checked ~ #ib11:checked ~ #ib12:checked ~ #ib13:checked{&~ * #sv10 {display: block} &~ * [class^=p] {display: none}}
+#ia10:checked ~ #ia21:checked ~ #ia32:checked ~ #ia43:checked,#ib10:checked ~ #ib21:checked ~ #ib32:checked ~ #ib43:checked{&~ * #sd10 {display: block} &~ * [class^=p] {display: none}}
+#ia20:checked ~ #ia30:checked ~ #ia40:checked ~ #ia50:checked,#ib20:checked ~ #ib30:checked ~ #ib40:checked ~ #ib50:checked{&~ * #sh20 {display: block} &~ * [class^=p] {display: none}}
+#ia20:checked ~ #ia21:checked ~ #ia22:checked ~ #ia23:checked,#ib20:checked ~ #ib21:checked ~ #ib22:checked ~ #ib23:checked{&~ * #sv20 {display: block} &~ * [class^=p] {display: none}}
+#ia20:checked ~ #ia31:checked ~ #ia42:checked ~ #ia53:checked,#ib20:checked ~ #ib31:checked ~ #ib42:checked ~ #ib53:checked{&~ * #sd20 {display: block} &~ * [class^=p] {display: none}}
+#ia30:checked ~ #ia40:checked ~ #ia50:checked ~ #ia60:checked,#ib30:checked ~ #ib40:checked ~ #ib50:checked ~ #ib60:checked{&~ * #sh30 {display: block} &~ * [class^=p] {display: none}}
+#ia30:checked ~ #ia31:checked ~ #ia32:checked ~ #ia33:checked,#ib30:checked ~ #ib31:checked ~ #ib32:checked ~ #ib33:checked{&~ * #sv30 {display: block} &~ * [class^=p] {display: none}}
+#ia30:checked ~ #ia41:checked ~ #ia52:checked ~ #ia63:checked,#ib30:checked ~ #ib41:checked ~ #ib52:checked ~ #ib63:checked{&~ * #sd30 {display: block} &~ * [class^=p] {display: none}}
+#ia40:checked ~ #ia41:checked ~ #ia42:checked ~ #ia43:checked,#ib40:checked ~ #ib41:checked ~ #ib42:checked ~ #ib43:checked{&~ * #sv40 {display: block} &~ * [class^=p] {display: none}}
+#ia50:checked ~ #ia51:checked ~ #ia52:checked ~ #ia53:checked,#ib50:checked ~ #ib51:checked ~ #ib52:checked ~ #ib53:checked{&~ * #sv50 {display: block} &~ * [class^=p] {display: none}}
+#ia60:checked ~ #ia61:checked ~ #ia62:checked ~ #ia63:checked,#ib60:checked ~ #ib61:checked ~ #ib62:checked ~ #ib63:checked{&~ * #sv60 {display: block} &~ * [class^=p] {display: none}}
+#ia01:checked ~ #ia11:checked ~ #ia21:checked ~ #ia31:checked,#ib01:checked ~ #ib11:checked ~ #ib21:checked ~ #ib31:checked{&~ * #sh01 {display: block} &~ * [class^=p] {display: none}}
+#ia01:checked ~ #ia02:checked ~ #ia03:checked ~ #ia04:checked,#ib01:checked ~ #ib02:checked ~ #ib03:checked ~ #ib04:checked{&~ * #sv01 {display: block} &~ * [class^=p] {display: none}}
+#ia01:checked ~ #ia12:checked ~ #ia23:checked ~ #ia34:checked,#ib01:checked ~ #ib12:checked ~ #ib23:checked ~ #ib34:checked{&~ * #sd01 {display: block} &~ * [class^=p] {display: none}}
+#ia11:checked ~ #ia21:checked ~ #ia31:checked ~ #ia41:checked,#ib11:checked ~ #ib21:checked ~ #ib31:checked ~ #ib41:checked{&~ * #sh11 {display: block} &~ * [class^=p] {display: none}}
+#ia11:checked ~ #ia12:checked ~ #ia13:checked ~ #ia14:checked,#ib11:checked ~ #ib12:checked ~ #ib13:checked ~ #ib14:checked{&~ * #sv11 {display: block} &~ * [class^=p] {display: none}}
+#ia11:checked ~ #ia22:checked ~ #ia33:checked ~ #ia44:checked,#ib11:checked ~ #ib22:checked ~ #ib33:checked ~ #ib44:checked{&~ * #sd11 {display: block} &~ * [class^=p] {display: none}}
+#ia21:checked ~ #ia31:checked ~ #ia41:checked ~ #ia51:checked,#ib21:checked ~ #ib31:checked ~ #ib41:checked ~ #ib51:checked{&~ * #sh21 {display: block} &~ * [class^=p] {display: none}}
+#ia21:checked ~ #ia22:checked ~ #ia23:checked ~ #ia24:checked,#ib21:checked ~ #ib22:checked ~ #ib23:checked ~ #ib24:checked{&~ * #sv21 {display: block} &~ * [class^=p] {display: none}}
+#ia21:checked ~ #ia32:checked ~ #ia43:checked ~ #ia54:checked,#ib21:checked ~ #ib32:checked ~ #ib43:checked ~ #ib54:checked{&~ * #sd21 {display: block} &~ * [class^=p] {display: none}}
+#ia31:checked ~ #ia41:checked ~ #ia51:checked ~ #ia61:checked,#ib31:checked ~ #ib41:checked ~ #ib51:checked ~ #ib61:checked{&~ * #sh31 {display: block} &~ * [class^=p] {display: none}}
+#ia31:checked ~ #ia32:checked ~ #ia33:checked ~ #ia34:checked,#ib31:checked ~ #ib32:checked ~ #ib33:checked ~ #ib34:checked{&~ * #sv31 {display: block} &~ * [class^=p] {display: none}}
+#ia31:checked ~ #ia42:checked ~ #ia53:checked ~ #ia64:checked,#ib31:checked ~ #ib42:checked ~ #ib53:checked ~ #ib64:checked{&~ * #sd31 {display: block} &~ * [class^=p] {display: none}}
+#ia41:checked ~ #ia42:checked ~ #ia43:checked ~ #ia44:checked,#ib41:checked ~ #ib42:checked ~ #ib43:checked ~ #ib44:checked{&~ * #sv41 {display: block} &~ * [class^=p] {display: none}}
+#ia51:checked ~ #ia52:checked ~ #ia53:checked ~ #ia54:checked,#ib51:checked ~ #ib52:checked ~ #ib53:checked ~ #ib54:checked{&~ * #sv51 {display: block} &~ * [class^=p] {display: none}}
+#ia61:checked ~ #ia62:checked ~ #ia63:checked ~ #ia64:checked,#ib61:checked ~ #ib62:checked ~ #ib63:checked ~ #ib64:checked{&~ * #sv61 {display: block} &~ * [class^=p] {display: none}}
+#ia02:checked ~ #ia12:checked ~ #ia22:checked ~ #ia32:checked,#ib02:checked ~ #ib12:checked ~ #ib22:checked ~ #ib32:checked{&~ * #sh02 {display: block} &~ * [class^=p] {display: none}}
+#ia02:checked ~ #ia03:checked ~ #ia04:checked ~ #ia05:checked,#ib02:checked ~ #ib03:checked ~ #ib04:checked ~ #ib05:checked{&~ * #sv02 {display: block} &~ * [class^=p] {display: none}}
+#ia02:checked ~ #ia13:checked ~ #ia24:checked ~ #ia35:checked,#ib02:checked ~ #ib13:checked ~ #ib24:checked ~ #ib35:checked{&~ * #sd02 {display: block} &~ * [class^=p] {display: none}}
+#ia12:checked ~ #ia22:checked ~ #ia32:checked ~ #ia42:checked,#ib12:checked ~ #ib22:checked ~ #ib32:checked ~ #ib42:checked{&~ * #sh12 {display: block} &~ * [class^=p] {display: none}}
+#ia12:checked ~ #ia13:checked ~ #ia14:checked ~ #ia15:checked,#ib12:checked ~ #ib13:checked ~ #ib14:checked ~ #ib15:checked{&~ * #sv12 {display: block} &~ * [class^=p] {display: none}}
+#ia12:checked ~ #ia23:checked ~ #ia34:checked ~ #ia45:checked,#ib12:checked ~ #ib23:checked ~ #ib34:checked ~ #ib45:checked{&~ * #sd12 {display: block} &~ * [class^=p] {display: none}}
+#ia22:checked ~ #ia32:checked ~ #ia42:checked ~ #ia52:checked,#ib22:checked ~ #ib32:checked ~ #ib42:checked ~ #ib52:checked{&~ * #sh22 {display: block} &~ * [class^=p] {display: none}}
+#ia22:checked ~ #ia23:checked ~ #ia24:checked ~ #ia25:checked,#ib22:checked ~ #ib23:checked ~ #ib24:checked ~ #ib25:checked{&~ * #sv22 {display: block} &~ * [class^=p] {display: none}}
+#ia22:checked ~ #ia33:checked ~ #ia44:checked ~ #ia55:checked,#ib22:checked ~ #ib33:checked ~ #ib44:checked ~ #ib55:checked{&~ * #sd22 {display: block} &~ * [class^=p] {display: none}}
+#ia32:checked ~ #ia42:checked ~ #ia52:checked ~ #ia62:checked,#ib32:checked ~ #ib42:checked ~ #ib52:checked ~ #ib62:checked{&~ * #sh32 {display: block} &~ * [class^=p] {display: none}}
+#ia32:checked ~ #ia33:checked ~ #ia34:checked ~ #ia35:checked,#ib32:checked ~ #ib33:checked ~ #ib34:checked ~ #ib35:checked{&~ * #sv32 {display: block} &~ * [class^=p] {display: none}}
+#ia32:checked ~ #ia43:checked ~ #ia54:checked ~ #ia65:checked,#ib32:checked ~ #ib43:checked ~ #ib54:checked ~ #ib65:checked{&~ * #sd32 {display: block} &~ * [class^=p] {display: none}}
+#ia42:checked ~ #ia43:checked ~ #ia44:checked ~ #ia45:checked,#ib42:checked ~ #ib43:checked ~ #ib44:checked ~ #ib45:checked{&~ * #sv42 {display: block} &~ * [class^=p] {display: none}}
+#ia52:checked ~ #ia53:checked ~ #ia54:checked ~ #ia55:checked,#ib52:checked ~ #ib53:checked ~ #ib54:checked ~ #ib55:checked{&~ * #sv52 {display: block} &~ * [class^=p] {display: none}}
+#ia62:checked ~ #ia63:checked ~ #ia64:checked ~ #ia65:checked,#ib62:checked ~ #ib63:checked ~ #ib64:checked ~ #ib65:checked{&~ * #sv62 {display: block} &~ * [class^=p] {display: none}}
+#ia03:checked ~ #ia13:checked ~ #ia23:checked ~ #ia33:checked,#ib03:checked ~ #ib13:checked ~ #ib23:checked ~ #ib33:checked{&~ * #sh03 {display: block} &~ * [class^=p] {display: none}}
+#ia03:checked ~ #ia12:checked ~ #ia21:checked ~ #ia30:checked,#ib03:checked ~ #ib12:checked ~ #ib21:checked ~ #ib30:checked{&~ * #sd03 {display: block} &~ * [class^=p] {display: none}}
+#ia13:checked ~ #ia23:checked ~ #ia33:checked ~ #ia43:checked,#ib13:checked ~ #ib23:checked ~ #ib33:checked ~ #ib43:checked{&~ * #sh13 {display: block} &~ * [class^=p] {display: none}}
+#ia13:checked ~ #ia22:checked ~ #ia31:checked ~ #ia40:checked,#ib13:checked ~ #ib22:checked ~ #ib31:checked ~ #ib40:checked{&~ * #sd13 {display: block} &~ * [class^=p] {display: none}}
+#ia23:checked ~ #ia33:checked ~ #ia43:checked ~ #ia53:checked,#ib23:checked ~ #ib33:checked ~ #ib43:checked ~ #ib53:checked{&~ * #sh23 {display: block} &~ * [class^=p] {display: none}}
+#ia23:checked ~ #ia32:checked ~ #ia41:checked ~ #ia50:checked,#ib23:checked ~ #ib32:checked ~ #ib41:checked ~ #ib50:checked{&~ * #sd23 {display: block} &~ * [class^=p] {display: none}}
+#ia33:checked ~ #ia43:checked ~ #ia53:checked ~ #ia63:checked,#ib33:checked ~ #ib43:checked ~ #ib53:checked ~ #ib63:checked{&~ * #sh33 {display: block} &~ * [class^=p] {display: none}}
+#ia33:checked ~ #ia42:checked ~ #ia51:checked ~ #ia60:checked,#ib33:checked ~ #ib42:checked ~ #ib51:checked ~ #ib60:checked{&~ * #sd33 {display: block} &~ * [class^=p] {display: none}}
+#ia04:checked ~ #ia14:checked ~ #ia24:checked ~ #ia34:checked,#ib04:checked ~ #ib14:checked ~ #ib24:checked ~ #ib34:checked{&~ * #sh04 {display: block} &~ * [class^=p] {display: none}}
+#ia04:checked ~ #ia13:checked ~ #ia22:checked ~ #ia31:checked,#ib04:checked ~ #ib13:checked ~ #ib22:checked ~ #ib31:checked{&~ * #sd04 {display: block} &~ * [class^=p] {display: none}}
+#ia14:checked ~ #ia24:checked ~ #ia34:checked ~ #ia44:checked,#ib14:checked ~ #ib24:checked ~ #ib34:checked ~ #ib44:checked{&~ * #sh14 {display: block} &~ * [class^=p] {display: none}}
+#ia14:checked ~ #ia23:checked ~ #ia32:checked ~ #ia41:checked,#ib14:checked ~ #ib23:checked ~ #ib32:checked ~ #ib41:checked{&~ * #sd14 {display: block} &~ * [class^=p] {display: none}}
+#ia24:checked ~ #ia34:checked ~ #ia44:checked ~ #ia54:checked,#ib24:checked ~ #ib34:checked ~ #ib44:checked ~ #ib54:checked{&~ * #sh24 {display: block} &~ * [class^=p] {display: none}}
+#ia24:checked ~ #ia33:checked ~ #ia42:checked ~ #ia51:checked,#ib24:checked ~ #ib33:checked ~ #ib42:checked ~ #ib51:checked{&~ * #sd24 {display: block} &~ * [class^=p] {display: none}}
+#ia34:checked ~ #ia44:checked ~ #ia54:checked ~ #ia64:checked,#ib34:checked ~ #ib44:checked ~ #ib54:checked ~ #ib64:checked{&~ * #sh34 {display: block} &~ * [class^=p] {display: none}}
+#ia34:checked ~ #ia43:checked ~ #ia52:checked ~ #ia61:checked,#ib34:checked ~ #ib43:checked ~ #ib52:checked ~ #ib61:checked{&~ * #sd34 {display: block} &~ * [class^=p] {display: none}}
+#ia05:checked ~ #ia15:checked ~ #ia25:checked ~ #ia35:checked,#ib05:checked ~ #ib15:checked ~ #ib25:checked ~ #ib35:checked{&~ * #sh05 {display: block} &~ * [class^=p] {display: none}}
+#ia05:checked ~ #ia14:checked ~ #ia23:checked ~ #ia32:checked,#ib05:checked ~ #ib14:checked ~ #ib23:checked ~ #ib32:checked{&~ * #sd05 {display: block} &~ * [class^=p] {display: none}}
+#ia15:checked ~ #ia25:checked ~ #ia35:checked ~ #ia45:checked,#ib15:checked ~ #ib25:checked ~ #ib35:checked ~ #ib45:checked{&~ * #sh15 {display: block} &~ * [class^=p] {display: none}}
+#ia15:checked ~ #ia24:checked ~ #ia33:checked ~ #ia42:checked,#ib15:checked ~ #ib24:checked ~ #ib33:checked ~ #ib42:checked{&~ * #sd15 {display: block} &~ * [class^=p] {display: none}}
+#ia25:checked ~ #ia35:checked ~ #ia45:checked ~ #ia55:checked,#ib25:checked ~ #ib35:checked ~ #ib45:checked ~ #ib55:checked{&~ * #sh25 {display: block} &~ * [class^=p] {display: none}}
+#ia25:checked ~ #ia34:checked ~ #ia43:checked ~ #ia52:checked,#ib25:checked ~ #ib34:checked ~ #ib43:checked ~ #ib52:checked{&~ * #sd25 {display: block} &~ * [class^=p] {display: none}}
+#ia35:checked ~ #ia45:checked ~ #ia55:checked ~ #ia65:checked,#ib35:checked ~ #ib45:checked ~ #ib55:checked ~ #ib65:checked{&~ * #sh35 {display: block} &~ * [class^=p] {display: none}}
+#ia35:checked ~ #ia44:checked ~ #ia53:checked ~ #ia62:checked,#ib35:checked ~ #ib44:checked ~ #ib53:checked ~ #ib62:checked{&~ * #sd35 {display: block} &~ * [class^=p] {display: none}}
+    </style>
+</head>
+<body>
+    <form>
+        <input type="checkbox" id="ia00">
+        <input type="checkbox" id="ia01">
+        <input type="checkbox" id="ia02">
+        <input type="checkbox" id="ia03">
+        <input type="checkbox" id="ia04">
+        <input type="checkbox" id="ia05">
+        <input type="checkbox" id="ia10">
+        <input type="checkbox" id="ia11">
+        <input type="checkbox" id="ia12">
+        <input type="checkbox" id="ia13">
+        <input type="checkbox" id="ia14">
+        <input type="checkbox" id="ia15">
+        <input type="checkbox" id="ia20">
+        <input type="checkbox" id="ia21">
+        <input type="checkbox" id="ia22">
+        <input type="checkbox" id="ia23">
+        <input type="checkbox" id="ia24">
+        <input type="checkbox" id="ia25">
+        <input type="checkbox" id="ia30">
+        <input type="checkbox" id="ia31">
+        <input type="checkbox" id="ia32">
+        <input type="checkbox" id="ia33">
+        <input type="checkbox" id="ia34">
+        <input type="checkbox" id="ia35">
+        <input type="checkbox" id="ia40">
+        <input type="checkbox" id="ia41">
+        <input type="checkbox" id="ia42">
+        <input type="checkbox" id="ia43">
+        <input type="checkbox" id="ia44">
+        <input type="checkbox" id="ia45">
+        <input type="checkbox" id="ia50">
+        <input type="checkbox" id="ia51">
+        <input type="checkbox" id="ia52">
+        <input type="checkbox" id="ia53">
+        <input type="checkbox" id="ia54">
+        <input type="checkbox" id="ia55">
+        <input type="checkbox" id="ia60">
+        <input type="checkbox" id="ia61">
+        <input type="checkbox" id="ia62">
+        <input type="checkbox" id="ia63">
+        <input type="checkbox" id="ia64">
+        <input type="checkbox" id="ia65">
+
+        <input type="checkbox" id="ib00">
+        <input type="checkbox" id="ib01">
+        <input type="checkbox" id="ib02">
+        <input type="checkbox" id="ib03">
+        <input type="checkbox" id="ib04">
+        <input type="checkbox" id="ib05">
+        <input type="checkbox" id="ib10">
+        <input type="checkbox" id="ib11">
+        <input type="checkbox" id="ib12">
+        <input type="checkbox" id="ib13">
+        <input type="checkbox" id="ib14">
+        <input type="checkbox" id="ib15">
+        <input type="checkbox" id="ib20">
+        <input type="checkbox" id="ib21">
+        <input type="checkbox" id="ib22">
+        <input type="checkbox" id="ib23">
+        <input type="checkbox" id="ib24">
+        <input type="checkbox" id="ib25">
+        <input type="checkbox" id="ib30">
+        <input type="checkbox" id="ib31">
+        <input type="checkbox" id="ib32">
+        <input type="checkbox" id="ib33">
+        <input type="checkbox" id="ib34">
+        <input type="checkbox" id="ib35">
+        <input type="checkbox" id="ib40">
+        <input type="checkbox" id="ib41">
+        <input type="checkbox" id="ib42">
+        <input type="checkbox" id="ib43">
+        <input type="checkbox" id="ib44">
+        <input type="checkbox" id="ib45">
+        <input type="checkbox" id="ib50">
+        <input type="checkbox" id="ib51">
+        <input type="checkbox" id="ib52">
+        <input type="checkbox" id="ib53">
+        <input type="checkbox" id="ib54">
+        <input type="checkbox" id="ib55">
+        <input type="checkbox" id="ib60">
+        <input type="checkbox" id="ib61">
+        <input type="checkbox" id="ib62">
+        <input type="checkbox" id="ib63">
+        <input type="checkbox" id="ib64">
+        <input type="checkbox" id="ib65">
+
+        <div class="turn">
+            <div>Player X turn</div>
+            <div class="pb">Player 2 turn</div>
+            <div class="pa">Player 1 turn</div>
+        </div>
+
+        <div class="container">
+            <div class="board">
+                <div class="col">
+                    <div id="q00"></div>
+                    <div id="q01"></div>
+                    <div id="q02"></div>
+                    <div id="q03"></div>
+                    <div id="q04"></div>
+                    <div id="q05"></div>
+                </div>
+                <div class="col">
+                    <div id="q10"></div>
+                    <div id="q11"></div>
+                    <div id="q12"></div>
+                    <div id="q13"></div>
+                    <div id="q14"></div>
+                    <div id="q15"></div>
+                </div>
+                <div class="col">
+                    <div id="q20"></div>
+                    <div id="q21"></div>
+                    <div id="q22"></div>
+                    <div id="q23"></div>
+                    <div id="q24"></div>
+                    <div id="q25"></div>
+                </div>
+                <div class="col">
+                    <div id="q30"></div>
+                    <div id="q31"></div>
+                    <div id="q32"></div>
+                    <div id="q33"></div>
+                    <div id="q34"></div>
+                    <div id="q35"></div>
+                </div>
+                <div class="col">
+                    <div id="q40"></div>
+                    <div id="q41"></div>
+                    <div id="q42"></div>
+                    <div id="q43"></div>
+                    <div id="q44"></div>
+                    <div id="q45"></div>
+                </div>
+                <div class="col">
+                    <div id="q50"></div>
+                    <div id="q51"></div>
+                    <div id="q52"></div>
+                    <div id="q53"></div>
+                    <div id="q54"></div>
+                    <div id="q55"></div>
+                </div>
+                <div class="col">
+                    <div id="q60"></div>
+                    <div id="q61"></div>
+                    <div id="q62"></div>
+                    <div id="q63"></div>
+                    <div id="q64"></div>
+                    <div id="q65"></div>
+                </div>
+            </div>
+            <div class="labels">
+                <label for="ib00" class="pb x0 y0"></label>
+                <label for="ib10" class="pb x1 y0"></label>
+                <label for="ib20" class="pb x2 y0"></label>
+                <label for="ib30" class="pb x3 y0"></label>
+                <label for="ib40" class="pb x4 y0"></label>
+                <label for="ib50" class="pb x5 y0"></label>
+                <label for="ib60" class="pb x6 y0"></label>
+                <label for="ib01" class="pb x0 y1"></label>
+                <label for="ib11" class="pb x1 y1"></label>
+                <label for="ib21" class="pb x2 y1"></label>
+                <label for="ib31" class="pb x3 y1"></label>
+                <label for="ib41" class="pb x4 y1"></label>
+                <label for="ib51" class="pb x5 y1"></label>
+                <label for="ib61" class="pb x6 y1"></label>
+                <label for="ib02" class="pb x0 y2"></label>
+                <label for="ib12" class="pb x1 y2"></label>
+                <label for="ib22" class="pb x2 y2"></label>
+                <label for="ib32" class="pb x3 y2"></label>
+                <label for="ib42" class="pb x4 y2"></label>
+                <label for="ib52" class="pb x5 y2"></label>
+                <label for="ib62" class="pb x6 y2"></label>
+                <label for="ib03" class="pb x0 y3"></label>
+                <label for="ib13" class="pb x1 y3"></label>
+                <label for="ib23" class="pb x2 y3"></label>
+                <label for="ib33" class="pb x3 y3"></label>
+                <label for="ib43" class="pb x4 y3"></label>
+                <label for="ib53" class="pb x5 y3"></label>
+                <label for="ib63" class="pb x6 y3"></label>
+                <label for="ib04" class="pb x0 y4"></label>
+                <label for="ib14" class="pb x1 y4"></label>
+                <label for="ib24" class="pb x2 y4"></label>
+                <label for="ib34" class="pb x3 y4"></label>
+                <label for="ib44" class="pb x4 y4"></label>
+                <label for="ib54" class="pb x5 y4"></label>
+                <label for="ib64" class="pb x6 y4"></label>
+                <label for="ib05" class="pb x0 y5"></label>
+                <label for="ib15" class="pb x1 y5"></label>
+                <label for="ib25" class="pb x2 y5"></label>
+                <label for="ib35" class="pb x3 y5"></label>
+                <label for="ib45" class="pb x4 y5"></label>
+                <label for="ib55" class="pb x5 y5"></label>
+                <label for="ib65" class="pb x6 y5"></label>
+
+                <label for="ia00" class="pa x0 y0"></label>
+                <label for="ia10" class="pa x1 y0"></label>
+                <label for="ia20" class="pa x2 y0"></label>
+                <label for="ia30" class="pa x3 y0"></label>
+                <label for="ia40" class="pa x4 y0"></label>
+                <label for="ia50" class="pa x5 y0"></label>
+                <label for="ia60" class="pa x6 y0"></label>
+                <label for="ia01" class="pa x0 y1"></label>
+                <label for="ia11" class="pa x1 y1"></label>
+                <label for="ia21" class="pa x2 y1"></label>
+                <label for="ia31" class="pa x3 y1"></label>
+                <label for="ia41" class="pa x4 y1"></label>
+                <label for="ia51" class="pa x5 y1"></label>
+                <label for="ia61" class="pa x6 y1"></label>
+                <label for="ia02" class="pa x0 y2"></label>
+                <label for="ia12" class="pa x1 y2"></label>
+                <label for="ia22" class="pa x2 y2"></label>
+                <label for="ia32" class="pa x3 y2"></label>
+                <label for="ia42" class="pa x4 y2"></label>
+                <label for="ia52" class="pa x5 y2"></label>
+                <label for="ia62" class="pa x6 y2"></label>
+                <label for="ia03" class="pa x0 y3"></label>
+                <label for="ia13" class="pa x1 y3"></label>
+                <label for="ia23" class="pa x2 y3"></label>
+                <label for="ia33" class="pa x3 y3"></label>
+                <label for="ia43" class="pa x4 y3"></label>
+                <label for="ia53" class="pa x5 y3"></label>
+                <label for="ia63" class="pa x6 y3"></label>
+                <label for="ia04" class="pa x0 y4"></label>
+                <label for="ia14" class="pa x1 y4"></label>
+                <label for="ia24" class="pa x2 y4"></label>
+                <label for="ia34" class="pa x3 y4"></label>
+                <label for="ia44" class="pa x4 y4"></label>
+                <label for="ia54" class="pa x5 y4"></label>
+                <label for="ia64" class="pa x6 y4"></label>
+                <label for="ia05" class="pa x0 y5"></label>
+                <label for="ia15" class="pa x1 y5"></label>
+                <label for="ia25" class="pa x2 y5"></label>
+                <label for="ia35" class="pa x3 y5"></label>
+                <label for="ia45" class="pa x4 y5"></label>
+                <label for="ia55" class="pa x5 y5"></label>
+                <label for="ia65" class="pa x6 y5"></label>
+            </div>
+            <svg viewbox="0 0 700 600">
+                <path id="sh00" d="M50,50 350,50" />
+                <path id="sv00" d="M50,50 50,350" />
+                <path id="sd00" d="M50,50 350,350" />
+                <path id="sh10" d="M150,50 450,50" />
+                <path id="sv10" d="M150,50 150,350" />
+                <path id="sd10" d="M150,50 450,350" />
+                <path id="sh20" d="M250,50 550,50" />
+                <path id="sv20" d="M250,50 250,350" />
+                <path id="sd20" d="M250,50 550,350" />
+                <path id="sh30" d="M350,50 650,50" />
+                <path id="sv30" d="M350,50 350,350" />
+                <path id="sd30" d="M350,50 650,350" />
+                <path id="sv40" d="M450,50 450,350" />
+                <path id="sv50" d="M550,50 550,350" />
+                <path id="sv60" d="M650,50 650,350" />
+                <path id="sh01" d="M50,150 350,150" />
+                <path id="sv01" d="M50,150 50,450" />
+                <path id="sd01" d="M50,150 350,450" />
+                <path id="sh11" d="M150,150 450,150" />
+                <path id="sv11" d="M150,150 150,450" />
+                <path id="sd11" d="M150,150 450,450" />
+                <path id="sh21" d="M250,150 550,150" />
+                <path id="sv21" d="M250,150 250,450" />
+                <path id="sd21" d="M250,150 550,450" />
+                <path id="sh31" d="M350,150 650,150" />
+                <path id="sv31" d="M350,150 350,450" />
+                <path id="sd31" d="M350,150 650,450" />
+                <path id="sv41" d="M450,150 450,450" />
+                <path id="sv51" d="M550,150 550,450" />
+                <path id="sv61" d="M650,150 650,450" />
+                <path id="sh02" d="M50,250 350,250" />
+                <path id="sv02" d="M50,250 50,550" />
+                <path id="sd02" d="M50,250 350,550" />
+                <path id="sh12" d="M150,250 450,250" />
+                <path id="sv12" d="M150,250 150,550" />
+                <path id="sd12" d="M150,250 450,550" />
+                <path id="sh22" d="M250,250 550,250" />
+                <path id="sv22" d="M250,250 250,550" />
+                <path id="sd22" d="M250,250 550,550" />
+                <path id="sh32" d="M350,250 650,250" />
+                <path id="sv32" d="M350,250 350,550" />
+                <path id="sd32" d="M350,250 650,550" />
+                <path id="sv42" d="M450,250 450,550" />
+                <path id="sv52" d="M550,250 550,550" />
+                <path id="sv62" d="M650,250 650,550" />
+                <path id="sh03" d="M50,350 350,350" />
+                <path id="sd03" d="M50,350 350,50" />
+                <path id="sh13" d="M150,350 450,350" />
+                <path id="sd13" d="M150,350 450,50" />
+                <path id="sh23" d="M250,350 550,350" />
+                <path id="sd23" d="M250,350 550,50" />
+                <path id="sh33" d="M350,350 650,350" />
+                <path id="sd33" d="M350,350 650,50" />
+                <path id="sh04" d="M50,450 350,450" />
+                <path id="sd04" d="M50,450 350,150" />
+                <path id="sh14" d="M150,450 450,450" />
+                <path id="sd14" d="M150,450 450,150" />
+                <path id="sh24" d="M250,450 550,450" />
+                <path id="sd24" d="M250,450 550,150" />
+                <path id="sh34" d="M350,450 650,450" />
+                <path id="sd34" d="M350,450 650,150" />
+                <path id="sh05" d="M50,550 350,550" />
+                <path id="sd05" d="M50,550 350,250" />
+                <path id="sh15" d="M150,550 450,550" />
+                <path id="sd15" d="M150,550 450,250" />
+                <path id="sh25" d="M250,550 550,550" />
+                <path id="sd25" d="M250,550 550,250" />
+                <path id="sh35" d="M350,550 650,550" />
+                <path id="sd35" d="M350,550 650,250" />
+            </svg>
+        </div>
+
+        <button type="reset">RESET</button>
+    </form>
+</body>
+</html>
